@@ -1,0 +1,7 @@
+# Nothing generated is committed: not the synthetic exports, and never real survey data or outputs computed from it.
+synthetic/exports/
+out/
+__pycache__/
+*.pyc
+*.xlsx
+*.csv
