@@ -27,12 +27,18 @@ import pandas as pd
 warnings.filterwarnings("ignore")
 
 SEED = 4691392
+# Each survey export is found by the part of its file name that says which survey it is.
+# The folder must hold exactly one file for each pattern.
 FILES = {
-    "W1_PRE": "WRNN-CRAFT-Workshop-1-PRE_April_19__2026_19_34.xlsx",
-    "W1_POST": "WRNN-CRAFT-Workshop-1-POST_April_19__2026_19_35.xlsx",
-    "W2_PRE": "WRNN-CRAFT-Workshop-2-PRE_April_19__2026_19_33.xlsx",
-    "W2_POST": "WRNN-CRAFT-Workshop-2-POST_April_19__2026_19_33.xlsx",
+    "W1_PRE": "*Workshop-1-PRE_*.xlsx",
+    "W1_POST": "*Workshop-1-POST_*.xlsx",
+    "W2_PRE": "*Workshop-2-PRE_*.xlsx",
+    "W2_POST": "*Workshop-2-POST_*.xlsx",
 }
+# The post-surveys carry three fields filled in from the roster (name, email address, Noyce status).
+# Their column names begin with the network's short name, so they are found by their endings and
+# read as ROSTER_NAME, ROSTER_EMAIL, and ROSTER_NOYCE.
+ROSTER_FIELDS = ("_NAME", "_EMAIL", "_NOYCE")
 ITEMS = {
     "w1": ["W1K1", "W1K2", "W1K3", "W1C1", "W1C2"],
     "w2": ["W2K1", "W2K2", "W2K3", "W2C1", "W2C2", "ANCHOR_C1", "ANCHOR_C2",
@@ -69,8 +75,21 @@ def toks(s):
     return [t for t in re.split(r"[\s\-]+", norm(s)) if t]
 
 
+def find_export(raw_dir, pattern):
+    hits = sorted(raw_dir.glob(pattern))
+    if len(hits) != 1:
+        sys.exit(f"{raw_dir}: expected one file matching {pattern}, found {len(hits)}")
+    return hits[0]
+
+
 def load(path):
     df = pd.read_excel(path, header=0)
+    for ending in ROSTER_FIELDS:
+        hits = [c for c in df.columns if str(c).endswith(ending)]
+        if len(hits) > 1:
+            sys.exit(f"{path.name}: more than one column ends in {ending}")
+        if hits:
+            df = df.rename(columns={hits[0]: "ROSTER" + ending})
     return df.iloc[1:].reset_index(drop=True)      # row 0 holds the question text
 
 
@@ -118,18 +137,18 @@ def main(raw_dir, roster_path, out_dir):
         return None, "not on roster"
 
     def rid_post(row):
-        e = str(row.get("WRNN_EMAIL", "")).lower().strip()
+        e = str(row.get("ROSTER_EMAIL", "")).lower().strip()
         if "@" in e:
             hit = r.index[r["nemail"] == e].tolist()
             if len(hit) == 1:
                 return hit[0], "email"
-        for col in ["PARTICIPANT_ID", "WRNN_NAME"]:
+        for col in ["PARTICIPANT_ID", "ROSTER_NAME"]:
             rid, how = rid_by_name(row.get(col))
             if rid is not None:
                 return rid, how
         return None, "not on roster"
 
-    raw = {k: load(raw_dir / v) for k, v in FILES.items()}
+    raw = {k: load(find_export(raw_dir, v)) for k, v in FILES.items()}
     flow = {"roster": {
         "people_on_roster": int(len(r)),
         "lottery_numbers_issued_max": int(r["Lottery #"].max()),
@@ -252,7 +271,7 @@ def main(raw_dir, roster_path, out_dir):
                 prec["post_timing"] = ("session day" if post_end.date() == pd.Timestamp(day).date() else "later day")
                 for it in its:
                     prec[f"{it}_post"] = lik(pair[it])
-                noy = "" if pd.isna(pair.get("WRNN_NOYCE")) else str(pair.get("WRNN_NOYCE")).strip()
+                noy = "" if pd.isna(pair.get("ROSTER_NOYCE")) else str(pair.get("ROSTER_NOYCE")).strip()
                 prec["noyce"] = noy
                 if w == "w1":
                     prec["intent_use_ai"] = lik(pair.get("W1P2"))

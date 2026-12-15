@@ -18,8 +18,9 @@ What the files are built to exercise:
     email field is empty, and pre-surveys finished after the session began. The counts of these cases were picked
     for this script and are not the study's counts.
 
-The export files carry the names that build_dataset.py looks for (its FILES table). They are written to a folder
-that .gitignore keeps out of the repository, so that no file with the name of a real export is ever committed.
+The export files are named so that build_dataset.py finds them (its FILES table gives the patterns), and the three
+roster fields of the post-surveys carry a made-up prefix. The files are written to a folder that .gitignore keeps out
+of the repository.
 """
 import sys
 from pathlib import Path
@@ -31,10 +32,10 @@ SEED = 20261215                       # fixed, so every run writes the same synt
 N_ROSTER = 40
 DAY = {"w1": "2026-04-11", "w2": "2026-04-18"}        # the session days that build_dataset.py expects
 FILES = {
-    ("w1", "pre"): "WRNN-CRAFT-Workshop-1-PRE_April_19__2026_19_34.xlsx",
-    ("w1", "post"): "WRNN-CRAFT-Workshop-1-POST_April_19__2026_19_35.xlsx",
-    ("w2", "pre"): "WRNN-CRAFT-Workshop-2-PRE_April_19__2026_19_33.xlsx",
-    ("w2", "post"): "WRNN-CRAFT-Workshop-2-POST_April_19__2026_19_33.xlsx",
+    ("w1", "pre"): "SYNTHETIC-Workshop-1-PRE_export.xlsx",
+    ("w1", "post"): "SYNTHETIC-Workshop-1-POST_export.xlsx",
+    ("w2", "pre"): "SYNTHETIC-Workshop-2-PRE_export.xlsx",
+    ("w2", "post"): "SYNTHETIC-Workshop-2-POST_export.xlsx",
 }
 ROSTER_FILE = "SYNTHETIC-attendance-roster.xlsx"
 ITEMS = {
@@ -148,8 +149,8 @@ def main(out_dir):
         def post_row(p, by_email=True, later_day=False):
             d = next_day if later_day else day
             r = dict(StartDate=stamp(d, 15, int(rng.integers(0, 30))), EndDate=stamp(d, 15, int(rng.integers(31, 59))),
-                     PARTICIPANT_ID=names[p], WRNN_NAME=names[p], WRNN_EMAIL=emails[p] if by_email else "",
-                     WRNN_NOYCE=str(rng.choice(["Yes", "No", "Not sure"])))
+                     PARTICIPANT_ID=names[p], NETWORK_NAME=names[p], NETWORK_EMAIL=emails[p] if by_email else "",
+                     NETWORK_NOYCE=str(rng.choice(["Yes", "No", "Not sure"])))
             for it in its:
                 r[it] = likert(rng)
             if w == "w1":
@@ -177,7 +178,7 @@ def main(out_dir):
         pre = [pre[i] for i in order]
         cols_pre = ["StartDate", "EndDate", "CONSENT", "PARTICIPANT_ID", "ROLE", "GRADE_BAND", "EXPERIENCE", "SUBJECTS"] \
             + (["W1P1"] if w == "w1" else ["W1_ATTEND", "W1E1", "W1E2", "W1E3"]) + its
-        cols_post = ["StartDate", "EndDate", "PARTICIPANT_ID", "WRNN_NAME", "WRNN_EMAIL", "WRNN_NOYCE"] + its \
+        cols_post = ["StartDate", "EndDate", "PARTICIPANT_ID", "NETWORK_NAME", "NETWORK_EMAIL", "NETWORK_NOYCE"] + its \
             + (["W1P2", "Q26"] if w == "w1" else ["W2P1", "ANCHOR_P2", "Q57", "QID60"])
         with_question_row(pre, cols_pre).to_excel(out_dir / FILES[(w, "pre")], index=False)
         with_question_row(post, cols_post).to_excel(out_dir / FILES[(w, "post")], index=False)

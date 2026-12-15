@@ -58,9 +58,8 @@ keeps out of the repository.
   declined research use, a repeated pre-survey, a name that is not on the roster, blank names, a name typed with a
   middle initial, a name typed as one word, post-surveys with no email address, and pre-surveys finished after the
   session began.
-- The generated export files carry the file names that `build_dataset.py` looks for. They are written to
-  `synthetic/exports/`, which is not committed, so that no file with the name of a real export is ever in the
-  repository.
+- The generated export files are named so that `build_dataset.py` finds them. They are written to
+  `synthetic/exports/`, which is not committed.
 
 ## Notes for readers of the code
 
@@ -78,8 +77,10 @@ keeps out of the repository.
 - **Subject flags.** `build_dataset.py` sets the Science flag when the subjects answer contains the word
   "Science", so an answer of "Computer Science / Technology" alone would also set it. No respondent in the study
   gave that answer without also selecting Science, so the reported counts are not affected.
-- **This release.** The opening comment of three scripts was reworded for release. No line of code was changed,
-  and on the same input the scripts here and the scripts as run for the article give identical output files.
+- **This release.** The opening comment of three scripts was reworded for release, and `build_dataset.py` now
+  finds the four export files and three roster fields by the endings of their names, so the code does not name the
+  teacher network. Nothing else was changed, and on the same input the scripts here and the scripts as run for the
+  article give identical output files.
 
 ## How the code was written
 
